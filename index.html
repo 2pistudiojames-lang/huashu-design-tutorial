@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Huashu Design — HTMLで生み出す、プロレベルのデザイン</title>
+<meta name="description" content="Huashu Designは、HTMLを使って高保真プロトタイプ、アニメーション、スライド、情報グラフィックを制作するオープンソースのデザインシステムです。Hermes Agentとの統合で、AI駆動のデザインワークフローを実現します。">
+
+<!-- Fonts: Zen Kaku Gothic New (JP) + Mulish (EN) — matching FAVTOWN style -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Design Tokens — FAVTOWN-inspired
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+:root {
+  /* Core palette (extracted from favtown.jp source) */
+  --blue:        #156FC6;
+  --blue-light:  #E8F3FF;
+  --blue-mid:    #C2E0FF;
+  --yellow:      #FFEA34;
+  --yellow-soft: #FFFACE;
+  --yellow-bg:   #FFFDEA;
+  --turquoise:   #2ECBBC;
+  --turquoise-light: #EDFFF8;
+
+  /* Neutrals */
+  --white:       #FFFFFF;
+  --gray-50:     #F5F7FA;
+  --gray-100:    #F2F4F6;
+  --gray-200:    #DDE4E7;
+  --gray-500:    #6B6B6B;
+  --gray-700:    #2C3E50;
+  --ink:         #27292B;
+
+  /* Typography */
+  --font-jp: 'Zen Kaku Gothic New', sans-serif;
+  --font-en: 'Mulish', 'Zen Kaku Gothic New', sans-serif;
+
+  /* Spacing scale */
+  --sp-xs: 4px;
+  --sp-sm: 8px;
+  --sp-md: 16px;
+  --sp-lg: 24px;
+  --sp-xl: 40px;
+  --sp-2xl: 64px;
+  --sp-3xl: 96px;
+
+  /* Layout */
+  --max-w: 1120px;
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 40px;
+  --radius-pill: 999px;
+}
+
+/* ━━━━━ Reset ━━━━━ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+
+body {
+  font-family: var(--font-jp);
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--ink);
+  background: var(--white);
+}
+
+/* Anti AI-slop: explicit line-break rules for Japanese */
+p, li, h1, h2, h3, h4, h5, h6 {
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+a { color: var(--blue); text-decoration: none; }
+a:hover { opacity: 0.8; }
+
+img, svg { display: block; max-width: 100%; }
+
+/* ━━━━━ Utility ━━━━━ */
+.container {
+  width: 100%;
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 0 var(--sp-md);
+}
+
+@media (min-width: 768px) {
+  .container { padding: 0 var(--sp-xl); }
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0,0,0,0); border: 0;
+}
+
+/* ━━━━━ Icon helper ━━━━━ */
+.icon {
+  width: 24px; height: 24px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.icon-lg { width: 40px; height: 40px; }
+.icon-xl { width: 56px; height: 56px; stroke-width: 1.5; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Header / Navigation
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  font-family: var(--font-en);
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--ink);
+}
+.logo-mark {
+  width: 32px; height: 32px;
+  background: var(--blue);
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--white);
+  font-size: 14px; font-weight: 800;
+}
+
+/* Desktop nav */
+.nav-links {
+  display: none;
+  list-style: none;
+  gap: var(--sp-lg);
+}
+@media (min-width: 768px) {
+  .nav-links { display: flex; }
+}
+.nav-links a {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--blue); }
+
+/* Mobile hamburger */
+.hamburger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px; height: 40px;
+  background: var(--blue);
+  border: none; border-radius: 50%;
+  color: var(--white);
+  cursor: pointer;
+}
+@media (min-width: 768px) {
+  .hamburger { display: none; }
+}
+
+/* Mobile drawer */
+.mobile-nav {
+  display: none;
+  position: fixed;
+  top: 60px; left: 0; right: 0; bottom: 0;
+  background: var(--white);
+  z-index: 99;
+  padding: var(--sp-lg);
+}
+.mobile-nav.open { display: block; }
+.mobile-nav a {
+  display: block;
+  padding: var(--sp-md) 0;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink);
+  border-bottom: 1px solid var(--gray-100);
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Hero Section
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.hero {
+  background: var(--blue-light);
+  padding: var(--sp-3xl) 0 var(--sp-2xl);
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -80px; right: -80px;
+  width: 280px; height: 280px;
+  background: var(--turquoise);
+  border-radius: 50%;
+  opacity: 0.12;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: -40px; left: -60px;
+  width: 180px; height: 180px;
+  background: var(--yellow);
+  border-radius: 50%;
+  opacity: 0.15;
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-lg);
+}
+
+.hero-label {
+  font-family: var(--font-en);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--blue);
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  font-size: clamp(28px, 5vw, 48px);
+  font-weight: 700;
+  line-height: 1.3;
+  max-width: 640px;
+}
+.hero h1 em {
+  font-style: normal;
+  color: var(--blue);
+}
+
+.hero-sub {
+  font-size: 16px;
+  color: var(--gray-500);
+  max-width: 520px;
+  line-height: 1.8;
+}
+
+.hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-md);
+  justify-content: center;
+  margin-top: var(--sp-sm);
+}
+
+/* ━━━━━ Buttons ━━━━━ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  padding: 14px 32px;
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: transform 0.15s, box-shadow 0.15s;
+  text-decoration: none;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+
+.btn-primary {
+  background: linear-gradient(90deg, var(--yellow) 30%, var(--yellow-soft) 95%);
+  color: var(--blue);
+  box-shadow: 2px 2px 8px rgba(0,0,0,0.08);
+  border: 3px solid var(--white);
+}
+.btn-secondary {
+  background: var(--white);
+  color: var(--blue);
+  border: 2px solid var(--yellow);
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Section shared
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.section {
+  padding: var(--sp-3xl) 0;
+}
+
+.section-cream  { background: var(--yellow-bg); }
+.section-blue   { background: var(--blue); color: var(--white); }
+.section-turquoise { background: var(--turquoise); border-radius: var(--radius-lg); }
+.section-gray   { background: var(--gray-50); }
+
+.section-header {
+  text-align: center;
+  margin-bottom: var(--sp-2xl);
+}
+
+.section-en {
+  font-family: var(--font-en);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: var(--sp-sm);
+}
+.section-blue .section-en,
+.section-turquoise .section-en { color: rgba(255,255,255,0.7); }
+:not(.section-blue):not(.section-turquoise) .section-en { color: var(--blue); }
+
+.section-title {
+  font-size: clamp(22px, 3.5vw, 32px);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.section-desc {
+  font-size: 15px;
+  color: var(--gray-500);
+  max-width: 560px;
+  margin: var(--sp-md) auto 0;
+  line-height: 1.8;
+}
+.section-blue .section-desc,
+.section-turquoise .section-desc { color: rgba(255,255,255,0.8); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Feature Grid (6 capabilities)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.feature-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-lg);
+}
+@media (min-width: 640px) {
+  .feature-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 960px) {
+  .feature-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+.feature-card {
+  background: var(--white);
+  border-radius: var(--radius-md);
+  padding: var(--sp-lg);
+  border: 1px solid var(--gray-200);
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+.feature-card:hover {
+  box-shadow: 0 8px 24px rgba(21,111,198,0.08);
+  transform: translateY(-2px);
+}
+
+.feature-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: var(--sp-md);
+  color: var(--white);
+}
+.feature-icon.blue    { background: var(--blue); }
+.feature-icon.turq    { background: var(--turquoise); }
+.feature-icon.yellow  { background: var(--yellow); color: var(--ink); }
+
+.feature-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: var(--sp-sm);
+}
+.feature-card p {
+  font-size: 14px;
+  color: var(--gray-500);
+  line-height: 1.7;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   How-to / Workflow Steps
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-xl);
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.step {
+  display: flex;
+  gap: var(--sp-lg);
+  align-items: flex-start;
+}
+
+.step-number {
+  flex-shrink: 0;
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-en);
+  font-size: 20px;
+  font-weight: 800;
+  background: var(--blue);
+  color: var(--white);
+}
+
+.step-body h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: var(--sp-xs);
+}
+.step-body p {
+  font-size: 15px;
+  color: var(--gray-500);
+  line-height: 1.8;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Code Block
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.code-block {
+  background: var(--ink);
+  border-radius: var(--radius-md);
+  padding: var(--sp-lg);
+  overflow-x: auto;
+  margin: var(--sp-lg) 0;
+}
+.code-block code {
+  font-family: 'Menlo', 'Consolas', monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #E8F3FF;
+}
+.code-block .comment { color: #6B8E5B; }
+.code-block .keyword { color: #C792EA; }
+.code-block .string  { color: #C3E88D; }
+.code-block .tag     { color: #FFCB6B; }
+
+.code-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gray-500);
+  margin-bottom: var(--sp-sm);
+  font-family: var(--font-en);
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Hermes Integration Section
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.integration-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-lg);
+}
+@media (min-width: 768px) {
+  .integration-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+.integration-card {
+  background: rgba(255,255,255,0.12);
+  border-radius: var(--radius-md);
+  padding: var(--sp-lg);
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.integration-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: var(--sp-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+}
+.integration-card p {
+  font-size: 14px;
+  line-height: 1.7;
+  opacity: 0.85;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Shortcut / Command Reference
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.cmd-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.cmd-table th,
+.cmd-table td {
+  text-align: left;
+  padding: var(--sp-md);
+  border-bottom: 1px solid var(--gray-200);
+  font-size: 14px;
+}
+.cmd-table th {
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--gray-500);
+  font-family: var(--font-en);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.cmd-table td:first-child {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cmd-tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+}
+.cmd-tag.design   { background: var(--blue-light); color: var(--blue); }
+.cmd-tag.export   { background: #EDFFF8; color: #13C285; }
+.cmd-tag.review   { background: #FFF9D7; color: #9B7A00; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Comparison Cards (Before/After)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.compare-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-lg);
+}
+@media (min-width: 768px) {
+  .compare-row { grid-template-columns: 1fr 1fr; }
+}
+
+.compare-card {
+  border-radius: var(--radius-md);
+  padding: var(--sp-lg);
+}
+.compare-card.before {
+  background: var(--gray-100);
+  border: 1px solid var(--gray-200);
+}
+.compare-card.after {
+  background: var(--blue-light);
+  border: 2px solid var(--blue);
+}
+
+.compare-card h4 {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: var(--sp-md);
+  display: flex; align-items: center; gap: var(--sp-sm);
+}
+.compare-card.before h4 { color: var(--gray-500); }
+.compare-card.after h4  { color: var(--blue); }
+
+.compare-card ul {
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.compare-card li::before {
+  content: '';
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  margin-right: var(--sp-sm);
+  vertical-align: middle;
+}
+.compare-card.before li::before { background: var(--gray-500); }
+.compare-card.after li::before  { background: var(--blue); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   FAQ Accordion
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-md);
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.faq-item {
+  background: var(--white);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.faq-q {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-md);
+  padding: var(--sp-md) var(--sp-lg);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-jp);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.6;
+}
+
+.faq-diamond {
+  flex-shrink: 0;
+  width: 28px; height: 28px;
+  background: var(--yellow);
+  border-radius: 4px;
+  transform: rotate(45deg);
+  display: flex; align-items: center; justify-content: center;
+}
+.faq-diamond span {
+  transform: rotate(-45deg);
+  font-family: var(--font-en);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--blue);
+}
+
+.faq-toggle {
+  flex-shrink: 0;
+  margin-left: auto;
+  transition: transform 0.2s;
+}
+.faq-item.open .faq-toggle {
+  transform: rotate(45deg);
+}
+
+.faq-a {
+  display: none;
+  padding: 0 var(--sp-lg) var(--sp-lg) 60px;
+  font-size: 14px;
+  color: var(--gray-500);
+  line-height: 1.8;
+}
+.faq-item.open .faq-a { display: block; }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CTA Banner
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.cta-banner {
+  background: var(--blue);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-2xl) var(--sp-lg);
+  text-align: center;
+  color: var(--white);
+}
+.cta-banner h2 {
+  font-size: clamp(20px, 3vw, 28px);
+  font-weight: 700;
+  margin-bottom: var(--sp-md);
+}
+.cta-banner p {
+  font-size: 15px;
+  opacity: 0.85;
+  margin-bottom: var(--sp-lg);
+}
+.cta-banner .btn-primary {
+  border-color: var(--blue);
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Footer
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.site-footer {
+  background: var(--ink);
+  color: var(--white);
+  padding: var(--sp-2xl) 0 var(--sp-lg);
+}
+
+.footer-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-xl);
+}
+@media (min-width: 768px) {
+  .footer-inner {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+}
+
+.footer-brand p {
+  font-size: 13px;
+  opacity: 0.6;
+  margin-top: var(--sp-sm);
+  line-height: 1.6;
+}
+
+.footer-links {
+  display: flex;
+  gap: var(--sp-2xl);
+}
+.footer-links h4 {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: var(--sp-md);
+}
+.footer-links ul {
+  list-style: none;
+}
+.footer-links li + li { margin-top: var(--sp-xs); }
+.footer-links a {
+  font-size: 13px;
+  color: rgba(255,255,255,0.6);
+  transition: color 0.2s;
+}
+.footer-links a:hover { color: var(--white); }
+
+.footer-bottom {
+  margin-top: var(--sp-xl);
+  padding-top: var(--sp-lg);
+  border-top: 1px solid rgba(255,255,255,0.1);
+  font-size: 12px;
+  opacity: 0.4;
+  text-align: center;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Inline SVG icon wrapper
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.inline-icon {
+  display: inline-block;
+  width: 20px; height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ━━━━━━━━━━━━ HEADER ━━━━━━━━━━━━ -->
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="#" class="logo">
+      <div class="logo-mark">H</div>
+      <span>Huashu Design</span>
+    </a>
+
+    <nav>
+      <ul class="nav-links">
+        <li><a href="#features">できること</a></li>
+        <li><a href="#howto">使い方</a></li>
+        <li><a href="#hermes">Hermes連携</a></li>
+        <li><a href="#commands">コマンド</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </nav>
+
+    <a href="index-zh.html" class="lang-switch">
+      <span class="lang-dot"></span>
+      繁中
+    </a>
+
+    <button class="hamburger" onclick="document.querySelector('.mobile-nav').classList.toggle('open')" aria-label="メニュー">
+      <svg class="icon" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="mobile-nav">
+  <a href="index-zh.html" style="color:var(--turquoise);font-weight:700;">🌐 切換至繁體中文</a>
+  <a href="#features" onclick="this.parentElement.classList.remove('open')">できること</a>
+  <a href="#howto" onclick="this.parentElement.classList.remove('open')">使い方</a>
+  <a href="#hermes" onclick="this.parentElement.classList.remove('open')">Hermes連携</a>
+  <a href="#commands" onclick="this.parentElement.classList.remove('open')">コマンド</a>
+  <a href="#faq" onclick="this.parentElement.classList.remove('open')">FAQ</a>
+</div>
+
+<!-- ━━━━━━━━━━━━ HERO ━━━━━━━━━━━━ -->
+<section class="hero">
+  <div class="container hero-inner">
+    <p class="hero-label">Open Source Design System</p>
+    <h1>HTMLで生み出す<br><em>プロレベルのデザイン</em></h1>
+    <p class="hero-sub">Huashu Design は、HTMLをツールとして高保真プロトタイプ、アニメーション、スライド、情報グラフィックを制作するデザインシステムです。</p>
+    <div class="hero-cta">
+      <a href="#howto" class="btn btn-primary">
+        <svg class="icon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none"/></svg>
+        使い方を見る
+      </a>
+      <a href="https://github.com/alchaincyf/huashu-design" target="_blank" rel="noopener" class="btn btn-secondary">GitHub を見る</a>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━ FEATURES ━━━━━━━━━━━━ -->
+<section id="features" class="section">
+  <div class="container">
+    <div class="section-header">
+      <p class="section-en">Capabilities</p>
+      <h2 class="section-title">Huashu Design でできること</h2>
+      <p class="section-desc">6つの専門モードで、あらゆるデザインニーズに対応します。HTMLは道具であり、あなたはデザイナーです。</p>
+    </div>
+
+    <div class="feature-grid">
+      <!-- 1. Prototype -->
+      <div class="feature-card">
+        <div class="feature-icon blue">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+        </div>
+        <h3>高保真プロトタイプ</h3>
+        <p>クリック可能なUIモックアップ。iOS/Androidのデバイスフレーム搭載で、リアルな操作感を再現。Playwrightで自動テストも。</p>
+      </div>
+
+      <!-- 2. Slides -->
+      <div class="feature-card">
+        <div class="feature-icon turq">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        </div>
+        <h3>プレゼンテーション</h3>
+        <p>1920×1080のHTMLスライド。キーボード操作、スピーカーノート、PDF/PPTXエクスポートに対応。ブラウザでそのまま発表できます。</p>
+      </div>
+
+      <!-- 3. Animation -->
+      <div class="feature-card">
+        <div class="feature-icon yellow">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </div>
+        <h3>アニメーション・MP4</h3>
+        <p>タイムライン駆動のモーションデザイン。25fps MP4 + 60fps插帧 + GIF + BGM自動付加。16のpitfall回避ルール内蔵。</p>
+      </div>
+
+      <!-- 4. Design Variants -->
+      <div class="feature-card">
+        <div class="feature-icon blue">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M12 3l1.912 5.813a2 2 0 001.272 1.272L21 12l-5.813 1.912a2 2 0 00-1.272 1.272L12 21l-1.912-5.813a2 2 0 00-1.272-1.272L3 12l5.813-1.912a2 2 0 001.272-1.272L12 3z"/></svg>
+        </div>
+        <h3>デザイン変体探索</h3>
+        <p>3つ以上のバリエーションを並べて比較。Tweaksパネルでリアルタイムにパラメータ調整。デザインの意思決定を加速します。</p>
+      </div>
+
+      <!-- 5. Infographic -->
+      <div class="feature-card">
+        <div class="feature-icon turq">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        </div>
+        <h3>情報グラフィック</h3>
+        <p>精密なタイポグラフィとデータ駆動のレイアウト。印刷品質の情報デザインをHTMLで実現し、PDFとして出力。</p>
+      </div>
+
+      <!-- 6. Expert Review -->
+      <div class="feature-card">
+        <div class="feature-icon yellow">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+        </div>
+        <h3>デザイン評価</h3>
+        <p>5次元評価システム（哲学的一致性・視覚階層・ディテール・機能性・革新性）で、プロレベルのクリティークを自動生成。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━ HOW TO USE ━━━━━━━━━━━━ -->
+<section id="howto" class="section section-cream">
+  <div class="container">
+    <div class="section-header">
+      <p class="section-en">How to Use</p>
+      <h2 class="section-title">使い方</h2>
+      <p class="section-desc">Huashu DesignはHermes AgentのSkillとして動作します。対話形式でデザインを指示するだけ。</p>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-number">1</div>
+        <div class="step-body">
+          <h3>デザインの依頼</h3>
+          <p>Hermes Agentに自然言語で指示します。「DJI Pocket 4のローンチアニメーションを作って」「B2B企業のブロシュアをデザインして」など。</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-number">2</div>
+        <div class="step-body">
+          <h3>Junior Designer ワークフロー</h3>
+          <p>Huashu Designはまず「仮説 + 推理 + プレースホルダー」を含む下書きを生成します。方向性が正しいか早期に確認できるため、手戻りコストを最小化します。</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-number">3</div>
+        <div class="step-body">
+          <h3>ブランド資産の自動収集</h3>
+          <p>ブランド名を指定すると、ロゴ・製品画像・UIスクリーンショット・カラー値を自動検索・ダウンロード。brand-spec.mdとして管理し、一貫性を担保します。</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-number">4</div>
+        <div class="step-body">
+          <h3>反復と洗練</h3>
+          <p>バリエーション比較、Tweaksによるリアルタイム調整、Playwright自動検証を経て、高品質な最終成果物に仕上げます。</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-number">5</div>
+        <div class="step-body">
+          <h3>エクスポート</h3>
+          <p>HTML、PDF、PPTX、MP4、GIFなど目的に応じた形式で出力。アニメーションにはBGM・SFXも自動付加可能です。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━ CODE EXAMPLE ━━━━━━━━━━━━ -->
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <p class="section-en">Example Output</p>
+      <h2 class="section-title">生成されるHTMLのイメージ</h2>
+    </div>
+
+    <p class="code-label">sample-output.html</p>
+    <div class="code-block">
+      <code>
+<span class="tag">&lt;!DOCTYPE html&gt;</span><br>
+<span class="tag">&lt;html</span> lang="ja"<span class="tag">&gt;</span><br>
+<span class="tag">&lt;head&gt;</span><br>
+&nbsp;&nbsp;<span class="tag">&lt;style&gt;</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">/* 1920×1080 fixed canvas for slides */</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;body { width: <span class="string">1920px</span>; height: <span class="string">1080px</span>; margin: 0; }<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">/* Brand colors from brand-spec.md */</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;:root { --brand: <span class="string">#156FC6</span>; }<br>
+&nbsp;&nbsp;<span class="tag">&lt;/style&gt;</span><br>
+<span class="tag">&lt;/head&gt;</span><br>
+<span class="tag">&lt;body&gt;</span><br>
+&nbsp;&nbsp;<span class="comment">&lt;!-- Real logo via &lt;img&gt;, not CSS silhouette --&gt;</span><br>
+&nbsp;&nbsp;<span class="tag">&lt;img</span> src="assets/brand-logo.svg" alt="Brand"<span class="tag">&gt;</span><br>
+&nbsp;&nbsp;<span class="tag">&lt;h1&gt;</span>製品名<span class="tag">&lt;/h1&gt;</span><br>
+<span class="tag">&lt;/body&gt;</span><br>
+<span class="tag">&lt;/html&gt;</span>
+      </code>
+    </div>
+
+    <!-- Before / After comparison -->
+    <div class="compare-row" style="margin-top: var(--sp-2xl);">
+      <div class="compare-card before">
+        <h4>
+          <svg class="inline-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          一般的なAI出力
+        </h4>
+        <ul>
+          <li>CSSシルエットで製品を代用</li>
+          <li>紫のグラデーション背景</li>
+          <li>emojiアイコンを乱用</li>
+          <li>ブランドカラーが不正確</li>
+          <li>ジェネリックなSaaSカード配置</li>
+        </ul>
+      </div>
+      <div class="compare-card after">
+        <h4>
+          <svg class="inline-icon" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          Huashu Design出力
+        </h4>
+        <ul>
+          <li>実際のロゴ・製品画像を使用</li>
+          <li>brand-spec.mdに基づく色彩管理</li>
+          <li>意味のある最小限のアイコン</li>
+          <li>Playwright自動検証済み</li>
+          <li>ブランドの識別性を最優先</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━ HERMES INTEGRATION ━━━━━━━━━━━━ -->
+<section id="hermes" class="section section-blue">
+  <div class="container">
+    <div class="section-header">
+      <p class="section-en">Hermes Agent Integration</p>
+      <h2 class="section-title">Hermes Agent との統合</h2>
+      <p class="section-desc">Huashu DesignはHermes AgentのSkillとしてシームレスに動作。AI駆動のエンドツーエンドのデザインワークフローを実現します。</p>
+    </div>
+
+    <div class="integration-grid">
+      <div class="integration-card">
+        <h3>
+          <svg class="inline-icon" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          Skill自動ロード
+        </h3>
+        <p>「プロトタイプを作って」「アニメーションを」と指示すると、Hermesが自動的にHuashu DesignのSkillを読み込み、専門知識を適用します。</p>
+      </div>
+
+      <div class="integration-card">
+        <h3>
+          <svg class="inline-icon" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          ブラウザ検証
+        </h3>
+        <p>Hermesのブラウザツールと連携。生成したHTMLをPlaywrightで自動スクリーンショット、コンソールエラーチェック、クリックテストまで一気通貫で実行。</p>
+      </div>
+
+      <div class="integration-card">
+        <h3>
+          <svg class="inline-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          エクスポートパイプライン
+        </h3>
+        <p>HTML→PDF、HTML→PPTX、HTML→MP4の変換をコマンド一つで実行。ffmpeg・Playwright・pdf-libが事前設定済みです。</p>
+      </div>
+
+      <div class="integration-card">
+        <h3>
+          <svg class="inline-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Anti AI-Slop
+        </h3>
+        <p>「紫グラデ禁止」「CSSシルエット代用禁止」など、20以上の品質ルールを自動適用。AI出力特有の「安っぽさ」を排除します。</p>
+      </div>
+
+      <div class="integration-card">
+        <h3>
+          <svg class="inline-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          クロスモデル対応
+        </h3>
+        <p>Claude Code、Codex、Cursor、Hermes Agentなど、スキルベースのAIエージェントならどれでも利用可能。エージェント非依存の設計です。</p>
+      </div>
+
+      <div class="integration-card">
+        <h3>
+          <svg class="inline-icon" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+          完全ローカル動作
+        </h3>
+        <p>Node.js + Playwright + ffmpegがあれば、オフラインでも完全動作。外部API不要、プライバシーも安全です。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━ COMMAND REFERENCE ━━━━━━━━━━━━ -->
+<section id="commands" class="section">
+  <div class="container">
+    <div class="section-header">
+      <p class="section-en">Quick Reference</p>
+      <h2 class="section-title">コマンド & ショートカット</h2>
+      <p class="section-desc">Hermes Agentで利用可能な快捷指令と、Huashu Designの内部コマンド一覧。</p>
+    </div>
+
+    <!-- BOSS shortcuts -->
+    <h3 style="font-size:18px; font-weight:700; margin-bottom:var(--sp-lg);">BOSS向け快捷指令</h3>
+    <div style="overflow-x:auto;">
+      <table class="cmd-table">
+        <thead>
+          <tr>
+            <th>コマンド</th>
+            <th>機能</th>
+            <th>カテゴリ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>[設計方向]</td>
+            <td>デザイン方向の相談・提案。5流派×20種のデザイン哲学から3つの差別化方向を推薦</td>
+            <td><span class="cmd-tag design">Design</span></td>
+          </tr>
+          <tr>
+            <td>[概念生図]</td>
+            <td>GPT Image 2.0でコンセプト画像を生成し、Huashu文法に変換</td>
+            <td><span class="cmd-tag design">Design</span></td>
+          </tr>
+          <tr>
+            <td>[高保真原型]</td>
+            <td>高保真HTMLプロトタイプを生成。iOS/Androidフレーム対応</td>
+            <td><span class="cmd-tag design">Design</span></td>
+          </tr>
+          <tr>
+            <td>[簡報設計]</td>
+            <td>HTMLベースのプレゼンテーション。PDF/PPTXエクスポート対応</td>
+            <td><span class="cmd-tag design">Design</span></td>
+          </tr>
+          <tr>
+            <td>[資訊図]</td>
+            <td>情報グラフィック・データビジュアライゼーション</td>
+            <td><span class="cmd-tag design">Design</span></td>
+          </tr>
+          <tr>
+            <td>[動画MP4]</td>
+            <td>HTMLアニメーション→MP4/GIF。BGM・SFX自動付加</td>
+            <td><span class="cmd-tag export">Export</span></td>
+          </tr>
+          <tr>
+            <td>[設計評審]</td>
+            <td>5次元評価システムでデザインをクリティーク</td>
+            <td><span class="cmd-tag review">Review</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Export commands -->
+    <h3 style="font-size:18px; font-weight:700; margin:var(--sp-2xl) 0 var(--sp-lg);">エクスポートコマンド</h3>
+    <div style="overflow-x:auto;">
+      <table class="cmd-table">
+        <thead>
+          <tr>
+            <th>スクリプト</th>
+            <th>機能</th>
+            <th>出力</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>render-video.js</code></td>
+            <td>HTMLアニメーションをMP4に録画</td>
+            <td>25fps MP4</td>
+          </tr>
+          <tr>
+            <td><code>convert-formats.sh</code></td>
+            <td>60fps MP4 + GIFを生成</td>
+            <td>60fps MP4, GIF</td>
+          </tr>
+          <tr>
+            <td><code>add-music.sh</code></td>
+            <td>BGMを自動付加（6種のmood）</td>
+            <td>MP4 with BGM</td>
+          </tr>
+          <tr>
+            <td><code>export_deck_pdf.mjs</code></td>
+            <td>HTMLスライドをPDFに変換</td>
+            <td>ベクターPDF</td>
+          </tr>
+          <tr>
+            <td><code>export_deck_pptx.mjs</code></td>
+            <td>HTMLスライドを編集可能PPTXに</td>
+            <td>PPTX</td>
+          </tr>
+          <tr>
+            <td><code>verify.py</code></td>
+            <td>Playwrightで自動検証</td>
+            <td>スクリーンショット + エラーレポート</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━ DESIGN PRINCIPLES ━━━━━━━━━━━━ -->
+<section class="section section-gray">
+  <div class="container">
+    <div class="section-header">
+      <p class="section-en">Core Principles</p>
+      <h2 class="section-title">6つの設計原則</h2>
+    </div>
+
+    <div class="steps" style="max-width:800px;">
+      <div class="step">
+        <div class="step-number" style="background:var(--turquoise); font-size:13px;">#0</div>
+        <div class="step-body">
+          <h3>事実検証を優先する</h3>
+          <p>製品名・バージョン・仕様など、事実に基づく主張は必ずWebSearchで検証してから設計を開始します。記憶への依存は禁止。</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-number">1</div>
+        <div class="step-body">
+          <h3>既存のコンテキストから出発する</h3>
+          <p>Design System、UI Kit、Figma、スクリーンショットなど、既存の資産を最大限活用。ゼロからの作成は最後の手段です。</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-number">2</div>
+        <div class="step-body">
+          <h3>Junior Designerとして振る舞う</h3>
+          <p>まず仮説と推論を示し、早期にフィードバックを得てから実行。理解のズレは早く直すほど安く済みます。</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-number">3</div>
+        <div class="step-body">
+          <h3>バリエーションを提示する</h3>
+          <p>「正解」を一つ出すのではなく、3つ以上のバリアントを異なる次元で比較。ユーザーに選択権を委ねます。</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-number">4</div>
+        <div class="step-body">
+          <h3>プレースホルダー > 粗い実装</h3>
+          <p>アイコンがないなら灰色ブロック+ラベル。データがないなら「ユーザー提供待ち」。正直な余白は拙い偽装より10倍良い。</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-number">5</div>
+        <div class="step-body">
+          <h3>システム優先、埋め草しない</h3>
+          <p>すべての要素は存在理由が必要。「One thousand no's for every yes」。装飾のための装飾は厳禁。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━ FAQ ━━━━━━━━━━━━ -->
+<section id="faq" class="section section-turquoise">
+  <div class="container">
+    <div class="section-header">
+      <p class="section-en">FAQ</p>
+      <h2 class="section-title">よくある質問</h2>
+    </div>
+
+    <div class="faq-list">
+      <div class="faq-item">
+        <button class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          <div class="faq-diamond"><span>Q</span></div>
+          どのような環境が必要ですか？
+          <svg class="icon faq-toggle" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <div class="faq-a">Node.js 18以上、Playwright、ffmpegが必要です。Hermes Agent経由で使う場合、Skillとしてインストール済みであれば追加設定は不要です。HermesのNode.js v22 + Playwright 1.59 + ffmpeg 6.1環境で動作検証済みです。</div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          <div class="faq-diamond"><span>Q</span></div>
+          商用プロジェクトに使えますか？
+          <svg class="icon faq-toggle" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <div class="faq-a">はい。Huashu Designはオープンソースプロジェクトです。生成されたHTML・動画は商用利用可能です。ただし、他社ブランドのロゴや製品画像を使用する場合は、各社の利用規約に従ってください。</div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          <div class="faq-diamond"><span>Q</span></div>
+          PPTXエクスポートの制限は？
+          <svg class="icon faq-toggle" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <div class="faq-a">編集可能なPPTXを出力するには、HTMLを4つの厳格な制約に従って記述する必要があります：body固定960pt×540pt、文字はp/h1-h6タグで包む、pタグ自体にbackground/border/shadowを付けない、divにbackground-imageを使わない。これらを満たせば、html2pptx.jsがDOMをPowerPointオブジェクトに逐次翻訳します。</div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          <div class="faq-diamond"><span>Q</span></div>
+          アニメーションの録画でよくある問題は？
+          <svg class="icon faq-toggle" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <div class="faq-a">最も多いのは「冒頭の空白フレーム」と「末尾のループ」です。Huashu DesignのStageコンポーネントはwindow.__readyで録画開始と同期し、window.__recordingで自動的にloop=falseに切り替えます。16のpitfall回避ルールが内蔵されています。</div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          <div class="faq-diamond"><span>Q</span></div>
+          Hermes Agent以外でも使えますか？
+          <svg class="icon faq-toggle" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <div class="faq-a">はい。Claude Code、Codex CLI、Cursor、Traeなど、スキルベースのAIエージェントで利用可能です。SKILL.mdを各エージェントのスキルディレクトリに配置し、assets/とscripts/とreferences/を合わせてコピーすれば動作します。</div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          <div class="faq-diamond"><span>Q</span></div>
+          デザインの方向性が決まらない時は？
+          <svg class="icon faq-toggle" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <div class="faq-a">「デザイン方向顧問モード」が自動起動します。Pentagramの情報建築、Field.ioの運動詩学、原研哉の東方極簡など、5流派×20種のデザイン哲学から3つの差別化方向を推薦。24種のプレショーケースも参照でき、ビジュアルで比較して選べます。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━ CTA ━━━━━━━━━━━━ -->
+<section class="section">
+  <div class="container">
+    <div class="cta-banner">
+      <h2>今すぐ始めよう</h2>
+      <p>Huashu Designで、HTMLの可能性を最大化する。<br>Hermes Agentと一緒に、プロレベルのデザインを体験してください。</p>
+      <a href="https://github.com/alchaincyf/huashu-design" target="_blank" rel="noopener" class="btn btn-primary">
+        <svg class="icon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none"/></svg>
+        GitHubで見る
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ━━━━━━━━━━━━ FOOTER ━━━━━━━━━━━━ -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <div class="logo" style="color: var(--white);">
+          <div class="logo-mark">H</div>
+          <span>Huashu Design</span>
+        </div>
+        <p>HTMLをツールとした<br>オープンソースデザインシステム</p>
+      </div>
+
+      <div class="footer-links">
+        <div>
+          <h4>リソース</h4>
+          <ul>
+            <li><a href="https://github.com/alchaincyf/huashu-design" target="_blank" rel="noopener">GitHub</a></li>
+            <li><a href="#features">機能一覧</a></li>
+            <li><a href="#howto">使い方</a></li>
+            <li><a href="#faq">FAQ</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>エコシステム</h4>
+          <ul>
+            <li><a href="https://hermes-agent.nousresearch.com/docs" target="_blank" rel="noopener">Hermes Agent</a></li>
+            <li><a href="https://github.com/alchaincyf/huashu-design/tree/main/references" target="_blank" rel="noopener">References</a></li>
+            <li><a href="https://github.com/alchaincyf/huashu-design/tree/main/scripts" target="_blank" rel="noopener">Scripts</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>Huashu Design — Open Source Design System by 花叔</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
